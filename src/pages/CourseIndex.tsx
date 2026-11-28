@@ -20,7 +20,12 @@ export default function CourseIndex({ courses, onDelete }: Props) {
 
       <div className="course-grid">
         {courses.map((c) => (
-          <div className="card shadow-sm course-box" key={c.id}>
+          <div
+            className="card shadow-sm course-box"
+            key={c.id}
+            data-subject={c.subject}
+            style={{ backgroundColor: c.color }}
+          >
             <div className="card-body">
               <span className="badge badge-subject mb-2">{c.subject}</span>
               <h5 className="card-title">{c.name}</h5>

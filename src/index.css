@@ -15,34 +15,32 @@ body {
   color: var(--text);
 }
 
-.app-navbar { 
-  background: var(--brand); 
+.app-navbar {
+  background: var(--brand);
 }
-.app-navbar .nav-link { 
-  color: #c9d0da; 
+.app-navbar .nav-link {
+  color: #c9d0da;
 }
-.app-navbar .nav-link.active { 
-  color: #ffffff; 
-  font-weight: 600; 
-  border-bottom: 3px solid var(--highlight); 
-}
-
-
-.page-title { 
-  color: var(--brand-dark); 
-  font-weight: 700; 
+.app-navbar .nav-link.active {
+  color: #ffffff;
+  font-weight: 600;
+  border-bottom: 3px solid var(--highlight);
 }
 
-.btn-accent { 
-  background: var(--accent); 
-  color: #ffffff; 
-  border: none; 
-}
-.btn-accent:hover { 
-  background: var(--accent-dark); 
-  color: #ffffff; 
+.page-title {
+  color: var(--brand-dark);
+  font-weight: 700;
 }
 
+.btn-accent {
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+}
+.btn-accent:hover {
+  background: var(--accent-dark);
+  color: #ffffff;
+}
 
 .btn-outline-primary {
   color: var(--brand);
@@ -64,17 +62,16 @@ body {
   color: #ffffff;
 }
 
-.badge-subject { 
-  background: var(--brand); 
+.badge-subject {
+  background: var(--brand);
 }
 
-
-.card { 
+.card {
   display: flex;
   flex-direction: column;
-  
-  background: var(--card); 
-  border: 1px solid var(--line); 
+
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 0.5rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -86,12 +83,11 @@ body {
   flex-direction: column;
 }
 
-.card-footer { 
+.card-footer {
   padding: 0.75rem 1rem;
-  background: var(--card); 
+  background: var(--card);
   border-top: 1px solid var(--line);
   border-radius: 0 0 0.5rem 0.5rem;
-
 }
 
 .badge-subject {
@@ -104,11 +100,35 @@ body {
   border-radius: 999px;
 }
 
-.course-box { 
-  transition: transform 0.15s; 
+.course-box {
+  transition: transform 0.15s;
 }
-.course-box:hover { 
-  transform: translateY(-4px); 
+.course-box:hover {
+  transform: translateY(-4px);
+}
+
+.course-box .card-footer {
+  background-color: transparent;
+}
+
+.course-box[data-subject="Computer Science"] {
+  background-color: #7f93b48f;
+}
+
+.course-box[data-subject="Mathematics"] {
+  background-color: #398ebe6c;
+}
+
+.course-box[data-subject="English"] {
+  background-color: #d3c332c5;
+}
+
+.course-box[data-subject="Biology"] {
+  background-color: #25c2328f;
+}
+
+.course-box[data-subject="History"] {
+  background-color: #b94242b4;
 }
 
 .course-grid {
