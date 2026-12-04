@@ -1,82 +1,88 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import NavBar from "./components/NavBar";
 import type { Course } from "./Course";
-import { Routes, Route } from 'react-router-dom'
-import CourseIndex from './pages/CourseIndex'
-import CourseForm from './pages/CourseForm'
-import CourseDetail from './pages/CourseDetail'
+import { Routes, Route } from "react-router-dom";
+import CourseIndex from "./pages/CourseIndex";
+import CourseForm from "./pages/CourseForm";
+import CourseDetail from "./pages/CourseDetail";
+import {
+  getCourses,
+  createCourse,
+  updateCourse,
+  deleteCourse as removeCourse,
+} from "./api";
+import type { NewCourse } from "./api";
 
-const starterCourses: Course[] = [
-  {
-    id: 1,
-    number: "CS 101",
-    name: "Intro to Web Development",
-    description: "Build websites with HTML, CSS, and JavaScript.",
-    subject: "Computer Science",
-    credits: 3,
-  },
-  {
-    id: 2,
-    number: "MATH 110",
-    name: "College Algebra",
-    description: "Equations, functions, inequalities, and graphing.",
-    subject: "Mathematics",
-    credits: 4,
-  },
-  {
-    id: 3,
-    number: "ENG 101",
-    name: "English Composition",
-    description: "Writing, research, and reading skills",
-    subject: "English",
-    credits: 3,
-  },
-  {
-    id: 4,
-    number: "BIO 120",
-    name: "Principles of Biology",
-    description: "Genetics, cells, evolution, and the diversity of life.",
-    subject: "Biology",
-    credits: 4,
-  },
-  {
-    id: 5,
-    number: "HIST 150",
-    name: "U.S. History Since 1877",
-    description:
-      "History of the U.S from the end of reconstruction through the modern era.",
-    subject: "History",
-    credits: 3,
-  },
-];
+//removed starter demo courses
 
 export default function App() {
-  const [courses, setCourses] = useState<Course[]>(starterCourses);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const saveCourse= (data: Omit<Course, 'id'>, id?: number) => {
-    if (id === undefined) {
-      setCourses([...courses, { ...data, id: Date.now() }])
-    } else {
-      setCourses(courses.map((c) => (c.id === id ? { ...c, ...data } : c)))
+  useEffect(() => {
+    getCourses()
+      .then(setCourses)
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const saveCourse = async (data: NewCourse, id?: number) => {
+    try {
+      setError("");
+      if (id === undefined) {
+        const created = await createCourse(data);
+        setCourses((prev) => [...prev, created]);
+      } else {
+        const updated = await updateCourse(id, data);
+        setCourses((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save the course");
     }
-  }
+  };
 
-
-  const deleteCourse = (id: number) => {
-    setCourses(courses.filter((c) => c.id !== id))
-  }
+  const deleteCourse = async (id: number) => {
+    try {
+      setError("");
+      await removeCourse(id);
+      setCourses((prev) => prev.filter((c) => c.id !== id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete the course");
+    }
+  };
 
   return (
     <>
       <NavBar />
       <div className="container py-4">
-        <Routes>
-          <Route path="/" element={<CourseIndex courses={courses} onDelete={deleteCourse} />} />
-          <Route path="/courses/new" element={<CourseForm courses={courses} onSave={saveCourse} />} />
-          <Route path="/courses/:id" element={<CourseDetail courses={courses} onDelete={deleteCourse} />} />
-          <Route path="/courses/:id/edit" element={<CourseForm courses={courses} onSave={saveCourse} />} />
-          
-        </Routes>
+        {error && <div className="alert alert-danger">{error}</div>}
+        {loading ? (
+          <p>Loading courses...</p>
+        ) : (
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <CourseIndex courses={courses} onDelete={deleteCourse} />
+              }
+            />
+            <Route
+              path="/courses/new"
+              element={<CourseForm courses={courses} onSave={saveCourse} />}
+            />
+            <Route
+              path="/courses/:id"
+              element={
+                <CourseDetail courses={courses} onDelete={deleteCourse} />
+              }
+            />
+            <Route
+              path="/courses/:id/edit"
+              element={<CourseForm courses={courses} onSave={saveCourse} />}
+            />
+          </Routes>
+        )}
       </div>
     </>
   );
