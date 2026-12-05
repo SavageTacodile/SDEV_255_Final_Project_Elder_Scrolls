@@ -1,57 +1,80 @@
-import { useState, useEffect } from "react";
-import NavBar from "./components/NavBar";
-import type { Course } from "./Course";
-import { Routes, Route } from "react-router-dom";
-import CourseIndex from "./pages/CourseIndex";
-import CourseForm from "./pages/CourseForm";
-import CourseDetail from "./pages/CourseDetail";
-import {
-  getCourses,
-  createCourse,
-  updateCourse,
-  deleteCourse as removeCourse,
-} from "./api";
-import type { NewCourse } from "./api";
-
-//removed starter demo courses
+import { useState, useEffect } from 'react'
+import { Routes, Route } from 'react-router-dom'
+import * as api from './api'
+import type { Course, CourseInput } from './Course'
+import NavBar from './components/NavBar'
+import CourseIndex from './pages/CourseIndex'
+import CourseForm from './pages/CourseForm'
+import CourseDetail from './pages/CourseDetail'
+import MySchedule from './pages/MySchedule'
 
 export default function App() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [courses, setCourses] = useState<Course[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [schedule, setSchedule] = useState<Course[]>([])
 
   useEffect(() => {
-    getCourses()
+    api
+      .getCourses()
       .then(setCourses)
       .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => setLoading(false))
+  }, [])
 
-  const saveCourse = async (data: NewCourse, id?: number) => {
+  useEffect(() => {
+    api
+      .getSchedule()
+      .then(setSchedule)
+      .catch(() => {
+        /*no sign in just yet, so there will be no schedule*/
+      })
+  }, [])
+
+  const saveCourse = async (data: CourseInput, id?: string) => {
+    setError('')
+    if (id === undefined) {
+      const created = await api.createCourse(data)
+      setCourses((prev) => [...prev, created])
+    } else {
+      const updated = await api.updateCourse(id, data)
+      setCourses((prev) => prev.map((c) => (c.id === id ? updated : c)))
+    }
+  }
+
+  const deleteCourse = async (id: string) => {
     try {
-      setError("");
-      if (id === undefined) {
-        const created = await createCourse(data);
-        setCourses((prev) => [...prev, created]);
-      } else {
-        const updated = await updateCourse(id, data);
-        setCourses((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      setError('')
+      await api.deleteCourse(id)
+      setCourses((prev) => prev.filter((c) => c.id !== id))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete course')
+    }
+  }
+
+  const addToSchedule = async (id: string) => {
+    try {
+      setError('')
+      await api.addToSchedule(id)
+      const course = courses.find((c) => c.id === id)
+      if (course) {
+        setSchedule((prev) =>
+          prev.some((c) => c.id === id) ? prev : [...prev, course],
+        )
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the course");
+      setError(e instanceof Error ? e.message : 'Could not add course')
     }
-  };
-
-  const deleteCourse = async (id: number) => {
+  }
+  const dropFromSchedule = async (id: string) => {
     try {
-      setError("");
-      await removeCourse(id);
-      setCourses((prev) => prev.filter((c) => c.id !== id));
+      setError('')
+      await api.dropFromSchedule(id)
+      setSchedule((prev) => prev.filter((c) => c.id !== id))
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete the course");
+      setError(e instanceof Error ? e.message : 'Could not drop course')
     }
-  };
-
+  }
   return (
     <>
       <NavBar />
@@ -64,7 +87,13 @@ export default function App() {
             <Route
               path="/"
               element={
-                <CourseIndex courses={courses} onDelete={deleteCourse} />
+                <CourseIndex
+                  courses={courses}
+                  schedule={schedule}
+                  onDelete={deleteCourse}
+                  onAdd={addToSchedule}
+                  onDrop={dropFromSchedule}
+                />
               }
             />
             <Route
@@ -74,16 +103,28 @@ export default function App() {
             <Route
               path="/courses/:id"
               element={
-                <CourseDetail courses={courses} onDelete={deleteCourse} />
+                <CourseDetail
+                  courses={courses}
+                  schedule={schedule}
+                  onDelete={deleteCourse}
+                  onAdd={addToSchedule}
+                  onDrop={dropFromSchedule}
+                />
               }
             />
             <Route
               path="/courses/:id/edit"
               element={<CourseForm courses={courses} onSave={saveCourse} />}
             />
+            <Route
+              path="/schedule"
+              element={
+                <MySchedule schedule={schedule} onDrop={dropFromSchedule} />
+              }
+            />
           </Routes>
         )}
       </div>
     </>
-  );
+  )
 }

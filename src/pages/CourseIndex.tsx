@@ -1,12 +1,30 @@
-import { Link } from "react-router-dom";
-import type { Course } from "../Course";
+import { Link } from 'react-router-dom'
+import type { Course } from '../Course'
+import { useState } from 'react'
 
 interface Props {
-  courses: Course[];
-  onDelete: (id: number) => void;
+  courses: Course[]
+  schedule: Course[]
+  onDelete: (id: string) => void
+  onAdd: (id: string) => void
+  onDrop: (id: string) => void
 }
 
-export default function CourseIndex({ courses, onDelete }: Props) {
+export default function CourseIndex({
+  courses,
+  schedule,
+  onDelete,
+  onAdd,
+  onDrop,
+}: Props) {
+  const [query, setQuery] = useState('')
+  const shown = courses.filter((c) => {
+    const q = query.trim().toLowerCase()
+    return (
+      c.name.toLowerCase().includes(q) || c.number.toLowerCase().includes(q)
+    )
+  })
+
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -17,9 +35,16 @@ export default function CourseIndex({ courses, onDelete }: Props) {
       </div>
 
       {courses.length === 0 && <p>No courses yet. Add one.</p>}
+      <input
+        type="search"
+        className="form-control mb-3"
+        placeholder="Search by course name or number"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
 
       <div className="course-grid">
-        {courses.map((c) => (
+        {shown.map((c) => (
           <div className="card shadow-sm course-box" key={c.id}>
             <div className="card-body">
               <span className="badge badge-subject mb-2">{c.subject}</span>
@@ -43,6 +68,21 @@ export default function CourseIndex({ courses, onDelete }: Props) {
               >
                 Edit
               </Link>
+              {schedule.some((s) => s.id === c.id) ? (
+                <button
+                  className="btn btn-sm btn-outline-danger"
+                  onClick={() => onDrop(c.id)}
+                >
+                  Drop
+                </button>
+              ) : (
+                <button
+                  className="btn btn-sm btn-accent"
+                  onClick={() => onAdd(c.id)}
+                >
+                  Add to Schedule
+                </button>
+              )}
               <button
                 className="btn btn-sm btn-outline-danger ms-auto"
                 onClick={() => onDelete(c.id)}
@@ -54,5 +94,5 @@ export default function CourseIndex({ courses, onDelete }: Props) {
         ))}
       </div>
     </>
-  );
+  )
 }
