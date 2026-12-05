@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import type { Course } from '../Course'
 import { useState } from 'react'
+import type { Role } from './Splash'
 
 interface Props {
+  role: Role
   courses: Course[]
   schedule: Course[]
   onDelete: (id: string) => void
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export default function CourseIndex({
+  role,
   courses,
   schedule,
   onDelete,
@@ -62,33 +65,38 @@ export default function CourseIndex({
               >
                 View
               </Link>
-              <Link
-                to={`/courses/${c.id}/edit`}
-                className="btn btn-sm btn-outline-secondary"
-              >
-                Edit
-              </Link>
-              {schedule.some((s) => s.id === c.id) ? (
-                <button
-                  className="btn btn-sm btn-outline-danger"
-                  onClick={() => onDrop(c.id)}
+              {role === 'teacher' && (
+                <Link
+                  to={`/courses/${c.id}/edit`}
+                  className="btn btn-sm btn-outline-secondary"
                 >
-                  Drop
-                </button>
-              ) : (
+                  Edit
+                </Link>
+              )}
+              {role === 'student' &&
+                (schedule.some((s) => s.id === c.id) ? (
+                  <button
+                    className="btn btn-sm btn-outline-danger"
+                    onClick={() => onDrop(c.id)}
+                  >
+                    Drop
+                  </button>
+                ) : (
+                  <button
+                    className="btn btn-sm btn-accent"
+                    onClick={() => onAdd(c.id)}
+                  >
+                    Add to Schedule
+                  </button>
+                ))}
+              {role === 'teacher' && (
                 <button
-                  className="btn btn-sm btn-accent"
-                  onClick={() => onAdd(c.id)}
+                  className="btn btn-sm btn-outline-danger ms-auto"
+                  onClick={() => onDelete(c.id)}
                 >
-                  Add to Schedule
+                  Delete
                 </button>
               )}
-              <button
-                className="btn btn-sm btn-outline-danger ms-auto"
-                onClick={() => onDelete(c.id)}
-              >
-                Delete
-              </button>
             </div>
           </div>
         ))}

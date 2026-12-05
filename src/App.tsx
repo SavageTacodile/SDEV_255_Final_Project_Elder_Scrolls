@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import * as api from './api'
 import type { Course, CourseInput } from './Course'
 import NavBar from './components/NavBar'
@@ -7,6 +7,8 @@ import CourseIndex from './pages/CourseIndex'
 import CourseForm from './pages/CourseForm'
 import CourseDetail from './pages/CourseDetail'
 import MySchedule from './pages/MySchedule'
+import Splash from './pages/Splash'
+import type { Role } from './pages/Splash'
 
 export default function App() {
   const [courses, setCourses] = useState<Course[]>([])
@@ -30,6 +32,20 @@ export default function App() {
         /*no sign in just yet, so there will be no schedule*/
       })
   }, [])
+
+  const [role, setRole] = useState<Role | null>(
+    () => sessionStorage.getItem('role') as Role | null,
+  )
+
+  function enter(r: Role) {
+    sessionStorage.setItem('role', r)
+    setRole(r)
+  }
+
+  function leave() {
+    sessionStorage.removeItem('role')
+    setRole(null)
+  }
 
   const saveCourse = async (data: CourseInput, id?: string) => {
     setError('')
@@ -75,9 +91,11 @@ export default function App() {
       setError(e instanceof Error ? e.message : 'Could not drop course')
     }
   }
+
+  if (!role) return <Splash onEnter={enter} />
   return (
     <>
-      <NavBar />
+      <NavBar role={role} onSwitch={leave} />
       <div className="container py-4">
         {error && <div className="alert alert-danger">{error}</div>}
         {loading ? (
@@ -88,6 +106,7 @@ export default function App() {
               path="/"
               element={
                 <CourseIndex
+                  role={role}
                   courses={courses}
                   schedule={schedule}
                   onDelete={deleteCourse}
@@ -98,12 +117,19 @@ export default function App() {
             />
             <Route
               path="/courses/new"
-              element={<CourseForm courses={courses} onSave={saveCourse} />}
+              element={
+                role === 'teacher' ? (
+                  <CourseForm courses={courses} onSave={saveCourse} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
             />
             <Route
               path="/courses/:id"
               element={
                 <CourseDetail
+                  role={role}
                   courses={courses}
                   schedule={schedule}
                   onDelete={deleteCourse}
@@ -114,12 +140,22 @@ export default function App() {
             />
             <Route
               path="/courses/:id/edit"
-              element={<CourseForm courses={courses} onSave={saveCourse} />}
+              element={
+                role === 'teacher' ? (
+                  <CourseForm courses={courses} onSave={saveCourse} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
             />
             <Route
               path="/schedule"
               element={
-                <MySchedule schedule={schedule} onDrop={dropFromSchedule} />
+                role === 'student' ? (
+                  <MySchedule schedule={schedule} onDrop={dropFromSchedule} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
               }
             />
           </Routes>
