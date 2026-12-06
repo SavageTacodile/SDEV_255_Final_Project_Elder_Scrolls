@@ -132,3 +132,19 @@ body {
   border-color: var(--accent);
   box-shadow: 0 0 0 0 0.2rem rgba(184, 100, 44, 0.25);
 }
+
+.splash-card .btn {
+  --bs-btn-focus-shadow-rgb: 184, 100, 44;
+}
+
+.splash-card .btn-outline-primary {
+  --bs-btn-active-bg: var(--brand);
+  --bs-btn-active-border-color: var(--brand);
+  --bs-btn-active-color: #ffffff;
+}
+
+.splash-card .btn-accent {
+  --bs-btn-active-bg: var(--accent-dark);
+  --bs-btn-active-border-volor: var(--accent-dark);
+  --bs-btn-active-color: #ffffff;
+}
