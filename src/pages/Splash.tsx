@@ -32,7 +32,7 @@ export default function Splash({ onEnter }: Props) {
 
           <div className="d-flex gap-2 justify-content-center mb-3">
             <button
-              className={`btn btn-lg ${choice === 'student' ? 'btn-primary' : 'btn-outline-primary'}`}
+              className={`btn btn-lg ${choice === 'student' ? 'btn-accent' : 'btn-outline-primary'}`}
               onClick={() => pick('student')}
             >
               Student
