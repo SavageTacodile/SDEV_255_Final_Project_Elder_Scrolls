@@ -55,15 +55,31 @@ Final Project: CourseHub, a website that allows teachers to add courses, and all
 | `/courses/:id/edit` | Edit course form                              | Teachers                       |
 | `/schedule`         | My Schedule                                   | Students                       |
 
+## Login
+
+- Users log in as a student or a teacher. New students can sign up on splash page.
+- Teachers can only delete courses that they created.
+- Demo accounts for testing:
+
+| Role    | Username   | Password     |
+| ------- | ---------- | ------------ |
+| Teacher | `teacher1` | `teacher123` |
+| Teacher | `teacher2` | `teacher123` |
+| Student | `student1` | `student123` |
+| Student | `student2` | `student123` |
+| Student | `student3` | `student123` |
+
+The first login may take a minute. The free hosting sleeps the server when idle.
+
 ## Current limitations
 
-- Login not connected yet
-- Until login is set up, every student shares one schedule.
-- No catalog dropdown box yet, so a user would need to know all the course details.
+- Teacher account can't be created on sign up page. They can only be added by the database seed.
+- Logins expire after 7 days. Or when the browser tab is closed.
+- No catalog dropdown box yet. A teacher would need to know all course details to add a course.
 
 ## VS Code Extensions Used
+
 - **Prettier - Code formatter** formats code automatically whenever the project is saved.
-- **EsLint** checks the TypeScript and React code for mistakes.
 - **Live Server** allows for viewing pages "live" while developing.
 - **Turbo Console Log** allows for inserting debug `console.log` lines very quickly while troubleshooting is being done.
 - **Thunder Client** allows for sending test requests to the API and check responses without having to leave VS Code.
