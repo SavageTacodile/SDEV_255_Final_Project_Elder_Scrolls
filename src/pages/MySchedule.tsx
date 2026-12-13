@@ -33,7 +33,7 @@ export default function MySchedule({ schedule, onDrop }: Props) {
                 <tr key={c.id}>
                   <td>{c.number}</td>
                   <td>
-                    <Link to={`courses/${c.id}`}>{c.name}</Link>
+                    <Link to={`/courses/${c.id}`}>{c.name}</Link>
                   </td>
                   <td>{c.credits}</td>
                   <td className="text-end">

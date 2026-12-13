@@ -53,7 +53,7 @@ export default function CourseForm({ courses, onSave }: Props) {
         {existing ? "Edit Course" : "Add Course"}
       </h1>
       <form onSubmit={handleSubmit} className="card card-body shadow-sm">
-        {error && <div className="alert alert-danger">{error},</div>}
+        {error && <div className="alert alert-danger">{error}</div>}
         <div className="row">
           <div className="col-md-4 mb-3">
             <label className="form-label">Course Number</label>

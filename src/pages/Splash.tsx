@@ -1,23 +1,78 @@
 import { useState } from 'react'
 import type { SyntheticEvent } from 'react'
+import * as api from '../api'
+import type { AuthResponse, Role } from '../auth'
 
-export type Role = 'student' | 'teacher'
+export type { Role }
 
-type Props = { onEnter: (role: Role) => void }
+type Mode = 'login' | 'register'
 
-export default function Splash({ onEnter }: Props) {
+type Props = { onAuth: (auth: AuthResponse) => void }
+
+/**
+ * Render the role selection and login/registration screen for students and teachers.
+ */
+export default function Splash({ onAuth }: Props) {
   const [choice, setChoice] = useState<Role | null>(null)
-  const [notice, setNotice] = useState('')
+  const [mode, setMode] = useState<Mode>('login')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
+  /**
+   * Select a portal role and reset any previous validation error.
+   */
   function pick(role: Role) {
     setChoice(role)
-    setNotice('')
+    setError('')
   }
 
-  function handleLogin(e: SyntheticEvent) {
+  /**
+   * Switch between Log In and Sign Up modes and clear password inputs.
+   */
+  function switchMode(nextMode: Mode) {
+    setMode(nextMode)
+    setError('')
+    setPassword('')
+    setConfirmPassword('')
+  }
+
+  /**
+   * Validate credentials and submit login or registration to the backend API.
+   */
+  async function handleSubmit(e: SyntheticEvent) {
     e.preventDefault()
-    // TODO check username and password
-    setNotice('Login not connected yet. Use demo buttons below')
+    if (!choice) return
+
+    const trimmedUsername = username.trim()
+    if (trimmedUsername.length < 3) {
+      setError('Username must be at least 3 characters')
+      return
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters')
+      return
+    }
+    if (mode === 'register' && password !== confirmPassword) {
+      setError('Passwords do not match')
+      return
+    }
+
+    setError('')
+    setSubmitting(true)
+    try {
+      const auth =
+        mode === 'login'
+          ? await api.login(trimmedUsername, password, choice)
+          : await api.register(trimmedUsername, password, choice)
+      onAuth(auth)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -32,12 +87,14 @@ export default function Splash({ onEnter }: Props) {
 
           <div className="d-flex gap-2 justify-content-center mb-3">
             <button
+              type="button"
               className={`btn btn-lg ${choice === 'student' ? 'btn-accent' : 'btn-outline-primary'}`}
               onClick={() => pick('student')}
             >
               Student
             </button>
             <button
+              type="button"
               className={`btn btn-lg ${choice === 'teacher' ? 'btn-accent' : 'btn-outline-primary'}`}
               onClick={() => pick('teacher')}
             >
@@ -46,36 +103,94 @@ export default function Splash({ onEnter }: Props) {
           </div>
 
           {choice && (
-            <form onSubmit={handleLogin} className="text-start">
-              <label className="form-label">Username</label>
-              <input className="form-control mb-2" type="text" />
-              <label className="form-label">Password</label>
-              <input className="form-control mb-3" type="password" />
-              <button className="btn btn-accent w-100" type="submit">
-                Log in as {choice}
-              </button>
-              {notice && (
-                <div className="alert alert-info mt-3 mb-0">{notice}</div>
-              )}
-            </form>
-          )}
+            <>
+              <div className="btn-group w-100 mb-3" role="group">
+                <button
+                  type="button"
+                  className={`btn ${mode === 'login' ? 'btn-accent' : 'btn-outline-secondary'}`}
+                  onClick={() => switchMode('login')}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${mode === 'register' ? 'btn-accent' : 'btn-outline-secondary'}`}
+                  onClick={() => switchMode('register')}
+                >
+                  Sign Up
+                </button>
+              </div>
 
-          <hr className="my-4" />
-          <p className="small text-muted mb-2">Demo only (temporary)</p>
-          <div className="d-flex gap-2 justify-content-center">
-            <button
-              className="btn btn-sm btn-outline-secondary"
-              onClick={() => onEnter('student')}
-            >
-              Student
-            </button>
-            <button
-              className="btn btn-sm btn-outline-secondary"
-              onClick={() => onEnter('teacher')}
-            >
-              Teacher
-            </button>
-          </div>
+              <form onSubmit={handleSubmit} className="text-start">
+                <label className="form-label" htmlFor="auth-username">
+                  Username
+                </label>
+                <input
+                  id="auth-username"
+                  className="form-control mb-2"
+                  type="text"
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={submitting}
+                  required
+                />
+
+                <label className="form-label" htmlFor="auth-password">
+                  Password
+                </label>
+                <input
+                  id="auth-password"
+                  className="form-control mb-3"
+                  type="password"
+                  autoComplete={
+                    mode === 'login' ? 'current-password' : 'new-password'
+                  }
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={submitting}
+                  required
+                />
+
+                {mode === 'register' && (
+                  <>
+                    <label
+                      className="form-label"
+                      htmlFor="auth-confirm-password"
+                    >
+                      Confirm Password
+                    </label>
+                    <input
+                      id="auth-confirm-password"
+                      className="form-control mb-3"
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      disabled={submitting}
+                      required
+                    />
+                  </>
+                )}
+
+                <button
+                  className="btn btn-accent w-100"
+                  type="submit"
+                  disabled={submitting}
+                >
+                  {submitting
+                    ? 'Please wait...'
+                    : mode === 'login'
+                      ? `Log in as ${choice}`
+                      : `Create ${choice} account`}
+                </button>
+
+                {error && (
+                  <div className="alert alert-danger mt-3 mb-0">{error}</div>
+                )}
+              </form>
+            </>
+          )}
         </div>
       </div>
     </div>

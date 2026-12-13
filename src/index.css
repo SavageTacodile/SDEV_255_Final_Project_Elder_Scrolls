@@ -130,7 +130,7 @@ body {
 
 .splash-card .form-control:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 0 0.2rem rgba(184, 100, 44, 0.25);
+  box-shadow: 0 0 0 0.2rem rgba(184, 100, 44, 0.25);
 }
 
 .splash-card .btn {
@@ -145,6 +145,6 @@ body {
 
 .splash-card .btn-accent {
   --bs-btn-active-bg: var(--accent-dark);
-  --bs-btn-active-border-volor: var(--accent-dark);
+  --bs-btn-active-border-color: var(--accent-dark);
   --bs-btn-active-color: #ffffff;
 }
