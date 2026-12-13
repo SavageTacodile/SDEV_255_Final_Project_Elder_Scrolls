@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import * as api from './api'
+import { clearStoredToken, getStoredToken, setStoredToken } from './auth'
+import type { AuthResponse, AuthUser } from './auth'
 import type { Course, CourseInput } from './Course'
 import NavBar from './components/NavBar'
 import CourseIndex from './pages/CourseIndex'
@@ -8,45 +10,88 @@ import CourseForm from './pages/CourseForm'
 import CourseDetail from './pages/CourseDetail'
 import MySchedule from './pages/MySchedule'
 import Splash from './pages/Splash'
-import type { Role } from './pages/Splash'
 
+/**
+ * Root application component managing session restoration, courses, and student schedule state.
+ */
 export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [authChecking, setAuthChecking] = useState(
+    () => getStoredToken() !== null,
+  )
   const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [schedule, setSchedule] = useState<Course[]>([])
+  const loading = Boolean(user && loadedUserId !== user.id)
 
+  // Restore any active JWT session on initial page load.
   useEffect(() => {
-    api
-      .getCourses()
-      .then(setCourses)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [])
+    const token = getStoredToken()
+    if (!token) return
 
-  useEffect(() => {
     api
-      .getSchedule()
-      .then(setSchedule)
+      .getCurrentUser()
+      .then(setUser)
       .catch(() => {
-        /*no sign in just yet, so there will be no schedule*/
+        clearStoredToken()
+        setUser(null)
       })
+      .finally(() => setAuthChecking(false))
   }, [])
 
-  const [role, setRole] = useState<Role | null>(
-    () => sessionStorage.getItem('role') as Role | null,
-  )
+  // Load courses and the signed-in student's schedule whenever the active user changes.
+  useEffect(() => {
+    if (!user) return
 
-  function enter(r: Role) {
-    sessionStorage.setItem('role', r)
-    setRole(r)
+    let cancelled = false
+    const coursesPromise = api.getCourses()
+    const schedulePromise =
+      user.role === 'student' ? api.getSchedule() : Promise.resolve<Course[]>([])
+
+    Promise.all([coursesPromise, schedulePromise])
+      .then(([loadedCourses, loadedSchedule]) => {
+        if (cancelled) return
+        setCourses(loadedCourses)
+        setSchedule(loadedSchedule)
+      })
+      .catch((e: Error) => {
+        if (cancelled) return
+        setError(e.message)
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedUserId(user.id)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  /**
+   * Persist the issued JWT and set the authenticated user after login or registration.
+   */
+  function handleAuth(res: AuthResponse) {
+    setStoredToken(res.token)
+    setError('')
+    setUser(res.user)
   }
 
-  function leave() {
-    sessionStorage.removeItem('role')
-    setRole(null)
+  /**
+   * Clear the stored JWT and reset session-scoped state on logout.
+   */
+  function handleLogout() {
+    clearStoredToken()
+    setUser(null)
+    setCourses([])
+    setSchedule([])
+    setLoadedUserId(null)
+    setError('')
   }
 
+  /**
+   * Create or update a course and sync local course state.
+   */
   const saveCourse = async (data: CourseInput, id?: string) => {
     setError('')
     if (id === undefined) {
@@ -58,16 +103,24 @@ export default function App() {
     }
   }
 
-  const deleteCourse = async (id: string) => {
+  /**
+   * Delete a course by id and return whether the deletion succeeded.
+   */
+  const deleteCourse = async (id: string): Promise<boolean> => {
     try {
       setError('')
       await api.deleteCourse(id)
       setCourses((prev) => prev.filter((c) => c.id !== id))
+      return true
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete course')
+      return false
     }
   }
 
+  /**
+   * Enroll the signed-in student in a course and update schedule state.
+   */
   const addToSchedule = async (id: string) => {
     try {
       setError('')
@@ -82,6 +135,10 @@ export default function App() {
       setError(e instanceof Error ? e.message : 'Could not add course')
     }
   }
+
+  /**
+   * Remove a course from the signed-in student's schedule.
+   */
   const dropFromSchedule = async (id: string) => {
     try {
       setError('')
@@ -92,10 +149,19 @@ export default function App() {
     }
   }
 
-  if (!role) return <Splash onEnter={enter} />
+  if (authChecking) {
+    return (
+      <div className="container min-vh-100 d-flex align-items-center justify-content-center">
+        <p className="text-muted mb-0">Checking session...</p>
+      </div>
+    )
+  }
+
+  if (!user) return <Splash onAuth={handleAuth} />
+
   return (
     <>
-      <NavBar role={role} onSwitch={leave} />
+      <NavBar user={user} onLogout={handleLogout} />
       <div className="container py-4">
         {error && <div className="alert alert-danger">{error}</div>}
         {loading ? (
@@ -106,7 +172,7 @@ export default function App() {
               path="/"
               element={
                 <CourseIndex
-                  role={role}
+                  user={user}
                   courses={courses}
                   schedule={schedule}
                   onDelete={deleteCourse}
@@ -118,7 +184,7 @@ export default function App() {
             <Route
               path="/courses/new"
               element={
-                role === 'teacher' ? (
+                user.role === 'teacher' ? (
                   <CourseForm courses={courses} onSave={saveCourse} />
                 ) : (
                   <Navigate to="/" replace />
@@ -129,7 +195,7 @@ export default function App() {
               path="/courses/:id"
               element={
                 <CourseDetail
-                  role={role}
+                  user={user}
                   courses={courses}
                   schedule={schedule}
                   onDelete={deleteCourse}
@@ -141,7 +207,7 @@ export default function App() {
             <Route
               path="/courses/:id/edit"
               element={
-                role === 'teacher' ? (
+                user.role === 'teacher' ? (
                   <CourseForm courses={courses} onSave={saveCourse} />
                 ) : (
                   <Navigate to="/" replace />
@@ -151,13 +217,14 @@ export default function App() {
             <Route
               path="/schedule"
               element={
-                role === 'student' ? (
+                user.role === 'student' ? (
                   <MySchedule schedule={schedule} onDrop={dropFromSchedule} />
                 ) : (
                   <Navigate to="/" replace />
                 )
               }
             />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}
       </div>

@@ -1,9 +1,14 @@
 import { Link, NavLink } from 'react-router-dom'
-import type { Role } from '../pages/Splash'
+import type { AuthUser } from '../auth'
 
-type Props = { role: Role; onSwitch: () => void }
+type Props = { user: AuthUser; onLogout: () => void }
 
-export default function NavBar({ role, onSwitch }: Props) {
+/**
+ * Render the top navigation bar with role-specific links and logout action.
+ */
+export default function NavBar({ user, onLogout }: Props) {
+  const roleLabel = user.role === 'teacher' ? 'Teacher' : 'Student'
+
   return (
     <nav className="navbar navbar-expand navbar-dark app-navbar">
       <div className="container">
@@ -14,23 +19,30 @@ export default function NavBar({ role, onSwitch }: Props) {
           <NavLink className="nav-link" to="/" end>
             Courses
           </NavLink>
-          {role === 'teacher' && (
+          {user.role === 'teacher' && (
             <NavLink className="nav-link" to="/courses/new">
               Add Course
             </NavLink>
           )}
-          {role === 'student' && (
+          {user.role === 'student' && (
             <NavLink className="nav-link" to="/schedule">
               My Schedule
             </NavLink>
           )}
         </div>
-        <button
-          className="btn btn-outline-light btn-sm ms-auto"
-          onClick={onSwitch}
-        >
-          {role === 'teacher' ? 'Teacher' : 'Student'} - Switch role
-        </button>
+        <div className="d-flex align-items-center gap-2 ms-auto">
+          <span className="text-light small">
+            {user.username}{' '}
+            <span className="badge bg-secondary ms-1">{roleLabel}</span>
+          </span>
+          <button
+            className="btn btn-outline-light btn-sm"
+            onClick={onLogout}
+            type="button"
+          >
+            Log Out
+          </button>
+        </div>
       </div>
     </nav>
   )

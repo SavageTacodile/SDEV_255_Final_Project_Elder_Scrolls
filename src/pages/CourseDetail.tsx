@@ -1,18 +1,21 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import type { Course } from '../Course'
-import type { Role } from './Splash'
+import type { AuthUser } from '../auth'
 
 interface Props {
-  role: Role
+  user: AuthUser
   courses: Course[]
   schedule: Course[]
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<boolean>
   onAdd: (id: string) => void
   onDrop: (id: string) => void
 }
 
+/**
+ * Display full details for a single course with role-appropriate edit/delete or schedule actions.
+ */
 export default function CourseDetail({
-  role,
+  user,
   courses,
   schedule,
   onDelete,
@@ -31,6 +34,10 @@ export default function CourseDetail({
     )
   }
 
+  const canDelete =
+    user.role === 'teacher' &&
+    (!course.createdBy || course.createdBy === user.id)
+
   return (
     <div className="card card-body shadow-sm">
       <span className="badge badge-subject align-self-start mb-2">
@@ -42,24 +49,29 @@ export default function CourseDetail({
       <p>
         <strong>Credits:</strong> {course.credits}
       </p>
+      {course.createdByUsername && (
+        <p className="text-muted small">
+          <strong>Created by:</strong> {course.createdByUsername}
+        </p>
+      )}
       <div className="d-flex gap-2">
-        {role === 'teacher' && (
-          <>
-            <Link to={`/courses/${course.id}/edit`} className="btn btn-accent">
-              Edit
-            </Link>
-            <button
-              className="btn btn-outline-danger"
-              onClick={() => {
-                onDelete(course.id)
-                navigate('/')
-              }}
-            >
-              Delete
-            </button>
-          </>
+        {user.role === 'teacher' && (
+          <Link to={`/courses/${course.id}/edit`} className="btn btn-accent">
+            Edit
+          </Link>
         )}
-        {role === 'student' &&
+        {canDelete && (
+          <button
+            className="btn btn-outline-danger"
+            onClick={async () => {
+              const deleted = await onDelete(course.id)
+              if (deleted) navigate('/')
+            }}
+          >
+            Delete
+          </button>
+        )}
+        {user.role === 'student' &&
           (schedule.some((s) => s.id === course.id) ? (
             <button
               className="btn btn-outline-danger"
