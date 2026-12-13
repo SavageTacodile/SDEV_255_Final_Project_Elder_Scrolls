@@ -60,3 +60,11 @@ Final Project: CourseHub, a website that allows teachers to add courses, and all
 - Login not connected yet
 - Until login is set up, every student shares one schedule.
 - No catalog dropdown box yet, so a user would need to know all the course details.
+
+## VS Code Extensions Used
+- **Prettier - Code formatter**: Formats our code automatically whenever the project is saved.
+- **EsLint**: Checks the TypeScript and React code for mistakes.
+- **Live Server**: allows for viewing pages "live" while developing.
+- **Turbo Console Log**: allows for inserting debug `console.log` lines very quickly while troubleshooting is being done.
+- **Thunder Client**: allows for sending test requests to the API and check responses without having to leave VS Code.
+- **ES7+ React/Redux/React-Native snippets**: shortcuts for typing common React code much quicker.
