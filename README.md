@@ -7,7 +7,7 @@ Final Project: CourseHub, a website that allows teachers to add courses, and all
 ## Team
 
 - _Brandon:_ Project Manager, front-end, QA tester, integrates all team members' work into final project.
-- _Hong:_ Backend, database.
+- _Hong:_ Backend, database. - Handled login/auth instead
 - _John:_ Login and authorization
 
 ## What it does
