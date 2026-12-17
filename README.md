@@ -75,7 +75,6 @@ The first login may take a minute. The free hosting sleeps the server when idle.
 
 - Teacher account can't be created on sign up page. They can only be added by the database seed.
 - Logins expire after 7 days. Or when the browser tab is closed.
-- No catalog dropdown box yet. A teacher would need to know all course details to add a course.
 
 ## VS Code Extensions Used
 
