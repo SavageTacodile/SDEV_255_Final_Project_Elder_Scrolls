@@ -173,6 +173,11 @@ export default function Splash({ onAuth }: Props) {
                   </>
                 )}
 
+                <p className="text-muted small mb-2">
+                  The first login may take about a minute while the server wakes
+                  up.
+                </p>
+
                 <button
                   className="btn btn-accent w-100"
                   type="submit"
